@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Media Engagement Analyzer</title>
+  <meta name="description" content="Analyze social media post comments with NLP and AI. Paste any YouTube or Reddit URL to get instant sentiment analysis, word cloud, and LLM-powered insights." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Background orbs ── -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">EngageIQ</span>
+    </div>
+    <nav class="header-pills">
+      <span class="pill pill-platform" id="platform-badge" style="display:none;"></span>
+    </nav>
+  </header>
+
+  <!-- ── Hero / Input Section ── -->
+  <main class="main">
+    <section class="hero" id="hero-section">
+      <h1 class="hero-title">
+        Decode Your<br />
+        <span class="gradient-text">Audience Intelligence</span>
+      </h1>
+      <p class="hero-subtitle">
+        Paste any YouTube or Reddit URL · We fetch every comment · NLP + AI delivers deep engagement insights in seconds.
+      </p>
+
+      <div class="input-card" id="input-card">
+        <div class="input-wrapper">
+          <span class="input-icon">🔗</span>
+          <input
+            type="url"
+            id="post-url"
+            class="url-input"
+            placeholder="https://youtube.com/watch?v=... or https://reddit.com/r/..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="btn-analyze" id="analyze-btn" onclick="runAnalysis()">
+            <span class="btn-text">Generate Analysis</span>
+            <span class="btn-icon">→</span>
+          </button>
+        </div>
+        <p class="input-hint">Supports: <strong>YouTube</strong> videos &amp; <strong>Reddit</strong> posts</p>
+      </div>
+
+      <div class="error-banner" id="error-banner" style="display:none;">
+        <span class="error-icon">⚠️</span>
+        <span id="error-text"></span>
+      </div>
+    </section>
+
+    <!-- ── Loading ── -->
+    <section class="loading-section" id="loading-section" style="display:none;">
+      <div class="loader-ring">
+        <div class="loader-inner"></div>
+      </div>
+      <div class="loading-steps">
+        <p class="step active" id="step-fetch">🔍 Fetching comments…</p>
+        <p class="step" id="step-nlp">🧠 Running NLP analysis…</p>
+        <p class="step" id="step-llm">✨ Generating AI insights…</p>
+      </div>
+    </section>
+
+    <!-- ── Results ── -->
+    <section class="results-section" id="results-section" style="display:none;">
+
+      <!-- Stats Bar -->
+      <div class="stats-bar">
+        <div class="stat-card" id="stat-platform">
+          <span class="stat-label">Platform</span>
+          <span class="stat-value" id="stat-platform-val">—</span>
+        </div>
+        <div class="stat-card" id="stat-comments">
+          <span class="stat-label">Comments Analyzed</span>
+          <span class="stat-value" id="stat-comments-val">—</span>
+        </div>
+        <div class="stat-card" id="stat-tokens">
+          <span class="stat-label">Tokens Processed</span>
+          <span class="stat-value" id="stat-tokens-val">—</span>
+        </div>
+        <div class="stat-card" id="stat-model">
+          <span class="stat-label">AI Model</span>
+          <span class="stat-value" id="stat-model-val">—</span>
+        </div>
+      </div>
+
+      <!-- Post title -->
+      <div class="post-title-bar" id="post-title-bar">
+        <span class="post-title-label">Analyzing:</span>
+        <span class="post-title-text" id="post-title-text"></span>
+      </div>
+
+      <!-- ── NLP Section ── -->
+      <div class="section-header">
+        <div class="section-badge">NLP</div>
+        <h2 class="section-title">Natural Language Analysis</h2>
+      </div>
+
+      <div class="grid-2">
+        <!-- Word Cloud -->
+        <div class="glass-card full-width">
+          <div class="card-header">
+            <span class="card-icon">☁️</span>
+            <h3 class="card-title">Word Cloud</h3>
+            <span class="card-hint">Stopwords removed · Most frequent terms</span>
+          </div>
+          <div class="wordcloud-container">
+            <img id="wordcloud-img" class="wordcloud-img" src="" alt="Word cloud of comment terms" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Top Words -->
+        <div class="glass-card">
+          <div class="card-header">
+            <span class="card-icon">📊</span>
+            <h3 class="card-title">Top Keywords</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="freq-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- Sentiment Donut -->
+        <div class="glass-card">
+          <div class="card-header">
+            <span class="card-icon">💬</span>
+            <h3 class="card-title">Sentiment Distribution</h3>
+          </div>
+          <div class="chart-container sentiment-chart-container">
+            <canvas id="sentiment-chart"></canvas>
+          </div>
+          <div class="sentiment-legend" id="sentiment-legend"></div>
+        </div>
+      </div>
+
+      <!-- ── LLM Section ── -->
+      <div class="section-header">
+        <div class="section-badge section-badge-ai">AI</div>
+        <h2 class="section-title">AI-Powered Engagement Report</h2>
+      </div>
+
+      <div class="glass-card llm-card">
+        <div class="card-header">
+          <span class="card-icon">🤖</span>
+          <h3 class="card-title">Deep Analysis</h3>
+          <span class="card-hint" id="llm-model-badge"></span>
+        </div>
+        <div class="llm-content markdown-body" id="llm-content"></div>
+      </div>
+
+      <!-- Re-analyze button -->
+      <div class="reanalyze-row">
+        <button class="btn-secondary" onclick="resetUI()">← Analyze Another Post</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <p>EngageIQ · NLP + LLM Social Engagement Analysis · v1.0</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
